@@ -1,0 +1,12 @@
+{
+  "name": "remilia-chat-kit",
+  "version": "0.1.0",
+  "description": "Sign-in with remilia.net and its global chat for your own site or game, plus a client for the 777.network API. No dependencies.",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "files": ["client", "server", "examples", "docs"],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "example": "node examples/minimal-server.mjs"
+  }
+}
