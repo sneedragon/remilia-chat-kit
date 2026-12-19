@@ -1,5 +1,6 @@
 {
   "name": "remilia-chat-kit",
+  "license": "MIT",
   "version": "0.1.0",
   "description": "Sign-in with remilia.net and its global chat for your own site or game, plus a client for the 777.network API. No dependencies.",
   "engines": { "node": ">=18" },

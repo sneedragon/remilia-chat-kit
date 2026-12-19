@@ -106,3 +106,7 @@ const typing = draftSender(hub, 'alice');   // when your chat box changes: typin
 ```
 
 No call ever throws. Each resolves with `{ ok, status, data }`, so a hub that is down never stops your game. The full API is in [docs/API-777.md](docs/API-777.md) and on [the hub's docs page](https://sevensevenseven.net/dev/docs).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
