@@ -43,10 +43,18 @@ export function remiliaAuth(o) {
   const prefix = o.paths || '/auth', redirect = origin + prefix + '/callback', scope = o.scope || CHAT_SCOPE;
   const now = o.now || Date.now, f = o.fetch || globalThis.fetch, secure = origin.startsWith('https:') ? '; Secure' : '';
   const name = o.cookie || 'rn', SESSION_MS = (o.sessionDays || 30) * 86400_000, CHAT_S = (o.chatDays || 60) * 86400;
-  const key = createHash('sha256').update('remilia-auth:').update(o.secret).digest();
+  // one key to seal the chat cookie and another to sign the session, both from the secret
+  const key = createHash('sha256').update('remilia-auth:seal:').update(o.secret).digest();
+  const signKey = createHash('sha256').update('remilia-auth:sign:').update(o.secret).digest();
   const pending = new Map(), keys = new Map(), renewing = new Map(), ended = new Set();
+  // the access tokens in memory: the refresh token is in the cookie anyway, so old ones can go
+  const remember = (d, k) => {
+    if (keys.size >= 5000) for (const [x, v] of keys) if (v.until < now() || keys.size >= 5000) keys.delete(x); else break;
+    keys.set(d, k);
+  };
+  const end = (d) => { keys.delete(d); ended.add(d); if (ended.size > 10_000) ended.delete(ended.values().next().value); };
 
-  const mac = (kind, v) => createHmac('sha256', key).update(`${kind}:${v}`).digest('base64url');
+  const mac = (kind, v) => createHmac('sha256', signKey).update(`${kind}:${v}`).digest('base64url');
   const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
   const cookies = (req) => Object.fromEntries(String(req.headers.cookie || '').split(/;\s*/).map((c) => { const i = c.indexOf('='); return i > 0 ? [c.slice(0, i), c.slice(i + 1)] : ['', '']; }));
   const cookie = (n, v, age, path = '/') => `${n}=${v}; Path=${path}; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(age)}${secure}`;
@@ -131,7 +139,7 @@ export function remiliaAuth(o) {
     const set = [cookie(`${name}_login`, '', 0, prefix), cookie(name, sealWho({ handle, name: String(u.displayName || handle).slice(0, 60), sub }), SESSION_MS / 1000)];
     if (k && k.refresh) {
       const d = b64(randomBytes(16));
-      keys.set(d, k);
+      remember(d, k);
       set.push(cookie(`${name}_chat`, seal({ s: sub, r: k.refresh, d }), CHAT_S));
     }
     o.onSignIn?.({ handle, name: u.displayName || handle, sub, user: u });
@@ -152,9 +160,9 @@ export function remiliaAuth(o) {
     }
     const n = await run;
     if (n === 'later') return { k: k.until > now() ? k : 'later', fresh: false };
-    if (!n) { keys.delete(c.d); ended.add(c.d); return { k: null }; }
+    if (!n) { end(c.d); return { k: null }; }
     if (!n.refresh) n.refresh = k.refresh;
-    keys.set(c.d, n);
+    keys.delete(c.d); remember(c.d, n);
     return { k: n, fresh: n.refresh !== c.r };
   }
 
@@ -174,7 +182,7 @@ export function remiliaAuth(o) {
   function logout(req, res) {
     if (req.headers.origin !== origin) return json(res, 403, { error: 'not from this site' });
     const c = unseal(cookies(req)[`${name}_chat`]);
-    if (c) { keys.delete(c.d); ended.add(c.d); if (ended.size > 10_000) ended.delete(ended.values().next().value); }
+    if (c) end(c.d);
     go(res, '/', [cookie(name, '', 0), cookie(`${name}_chat`, '', 0)]);
   }
 

@@ -76,6 +76,8 @@ await chat.older();
 - **Message ids.** They are longer than a JavaScript number holds exactly. Keep them as strings and compare them with `RChat.cmp`.
 - **Too many requests.** On 429 the client waits twice as long between reads, up to 30 seconds, and reads every 30 seconds while the page is hidden.
 - **Reactions.** The API gives counts per emoji and not who reacted. `rchat.js` remembers your own in the browser. The 777.network API below can tell you who reacted through it.
+- **Signing out.** The session cookie is signed, not stored, so a copied cookie works until it runs out (30 days unless you pass `sessionDays`). Signing out ends the chat token on the server at once. Changing the secret signs everyone out.
+- **Many sign-ins at once.** The module keeps at most 1000 sign-ins in progress. Put a rate limit per address on `/auth/login` in front of it.
 - **Changes ahead.** remilia.net said its next big version may change sign-in and the API. Watch its announcements.
 
 ## The chat API calls it uses
