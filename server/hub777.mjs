@@ -37,8 +37,8 @@ export class Hub777 {
 
   // ---- with your key, from your server
 
-  // the full list of remilia.net handles in your game right now (send it every 60 s, an empty list when nobody is on)
-  presence(handles) { return this.call('POST', '/api/presence', { here: clean(handles) }, true); }
+  // the full list of remilia.net handles in your game right now, plus optional per-player same-origin join/lobby links
+  presence(handles, join) { return this.call('POST', '/api/presence', { here: clean(handles), ...(join && typeof join === 'object' ? { join } : {}) }, true); }
   // hide or show one of your players everywhere
   hide(handle, hidden = true) { return this.call('POST', '/api/hide', { handle: lower(handle), hidden }, true); }
   hidden(handle) { return this.call('GET', '/api/hidden?handle=' + encodeURIComponent(lower(handle)), null, true); }
