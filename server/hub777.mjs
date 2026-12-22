@@ -37,8 +37,31 @@ export class Hub777 {
 
   // ---- with your key, from your server
 
-  // the full list of remilia.net handles in your game right now, plus optional per-player same-origin join/lobby links
-  presence(handles, join) { return this.call('POST', '/api/presence', { here: clean(handles), ...(join && typeof join === 'object' ? { join } : {}) }, true); }
+  // the full list of remilia.net handles in your game right now, plus optional rich presence ({ join, doing, party } or legacy join map)
+  presence(handles, opts, doing, party) {
+    const body = { here: clean(handles) };
+    if (opts && typeof opts === 'object') {
+      if (doing || party) {
+        body.join = opts;
+        if (doing && typeof doing === 'object') body.doing = doing;
+        if (party && typeof party === 'object') body.party = party;
+      } else if (
+        (opts.join && typeof opts.join === 'object') ||
+        (opts.doing && typeof opts.doing === 'object') ||
+        (opts.party && typeof opts.party === 'object')
+      ) {
+        if (opts.join && typeof opts.join === 'object') body.join = opts.join;
+        if (opts.doing && typeof opts.doing === 'object') body.doing = opts.doing;
+        if (opts.party && typeof opts.party === 'object') body.party = opts.party;
+      } else {
+        body.join = opts;
+      }
+    } else {
+      if (doing && typeof doing === 'object') body.doing = doing;
+      if (party && typeof party === 'object') body.party = party;
+    }
+    return this.call('POST', '/api/presence', body, true);
+  }
   // hide or show one of your players everywhere
   hide(handle, hidden = true) { return this.call('POST', '/api/hide', { handle: lower(handle), hidden }, true); }
   hidden(handle) { return this.call('GET', '/api/hidden?handle=' + encodeURIComponent(lower(handle)), null, true); }

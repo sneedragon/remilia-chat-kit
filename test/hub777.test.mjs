@@ -18,6 +18,14 @@ describe('Hub777', () => {
     assert.deepEqual(f.calls[0].body, { here: ['alice', 'bob', 'carol'] });
   });
 
+  it('sends optional join, doing, and party rich-presence maps', async () => {
+    const f = fake(), hub = new Hub777({ key: 'k', fetch: f.fetch });
+    await hub.presence(['alice'], { join: { alice: '?room=1' }, doing: { alice: 'Wave 7' }, party: { alice: [2, 4] } });
+    assert.deepEqual(f.calls[0].body, { here: ['alice'], join: { alice: '?room=1' }, doing: { alice: 'Wave 7' }, party: { alice: [2, 4] } });
+    await hub.presence(['bob'], { bob: '?ref=bob' });
+    assert.deepEqual(f.calls[1].body, { here: ['bob'], join: { bob: '?ref=bob' } });
+  });
+
   it('never throws, says a failure once, and skips key calls without a key', async () => {
     const said = [], f = fake(() => new Error('down')), hub = new Hub777({ key: 'k', fetch: f.fetch, log: (m) => said.push(m) });
     assert.deepEqual(await hub.presence([]), { ok: false, status: 0, data: null });
